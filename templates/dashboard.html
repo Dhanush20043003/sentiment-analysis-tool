@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <h1 class="mb-4">Dashboard <small class="text-muted">Welcome, {{ current_user.username }}!</small></h1>
+        
+        <!-- Stats Overview -->
+        <div class="row mb-5">
+            <div class="col-md-4">
+                <div class="glass-card dashboard-stat">
+                    <div class="number">{{ total_analyses }}</div>
+                    <div class="label">Total Analyses</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card dashboard-stat">
+                    <div class="number">{{ positive_count }}</div>
+                    <div class="label">Positive</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card dashboard-stat">
+                    <div class="number">{{ negative_count }}</div>
+                    <div class="label">Negative</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Forms -->
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-4"><i class="fas fa-feather-alt me-2"></i>Analyze Text</h4>
+                    <form id="analysis-form">
+                        <div class="mb-3">
+                            <label for="text-input" class="form-label">Enter text to analyze:</label>
+                            <textarea class="form-control" id="text-input" rows="5" placeholder="Type or paste your text here..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-spacex w-100">
+                            <i class="fas fa-search me-2"></i>Analyze Sentiment
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="loading" id="single-loading">
+                    <i class="fas fa-spinner"></i>
+                    <p>Analyzing your text...</p>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-4"><i class="fas fa-file-upload me-2"></i>Batch Analysis</h4>
+                    <form id="batch-analysis-form" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="file-input" class="form-label">Upload a text file (one entry per line):</label>
+                            <input class="form-control" type="file" id="file-input" accept=".txt">
+                        </div>
+                        <button type="submit" class="btn btn-spacex w-100">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>Upload and Analyze
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="loading" id="batch-loading">
+                    <i class="fas fa-spinner"></i>
+                    <p>Analyzing your file...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card p-4" id="result-card">
+            <div class="card-body">
+                <h4 class="card-title mb-4"><i class="fas fa-chart-pie me-2"></i>Analysis Results</h4>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5>Sentiment: <span id="sentiment-result"></span></h5>
+                    <div id="confidence-badge" class="badge bg-secondary fs-6">Confidence: <span id="confidence-value"></span></div>
+                </div>
+                
+                <div id="probability-chart" class="mb-4"></div>
+                
+                <h5 class="mb-3">Probability Breakdown:</h5>
+                <div id="probability-bars"></div>
+            </div>
+        </div>
+
+        <div class="card p-4 mt-4" id="batch-result-card">
+            <div class="card-body">
+                <h4 class="card-title mb-4"><i class="fas fa-table me-2"></i>Batch Analysis Results</h4>
+                <div id="batch-chart" class="mb-4"></div>
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Text</th>
+                                <th>Sentiment</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batch-results-table">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

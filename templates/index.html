@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <div class="hero-content">
+                    <h1 class="display-4 fw-bold mb-4">Advanced Sentiment Analysis</h1>
+                    <p class="lead mb-4">Harness the power of AI to understand emotions in text. Analyze sentiments with precision and gain valuable insights from your data.</p>
+                    <div class="d-flex flex-wrap gap-3">
+                        {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-spacex">
+                            <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('register') }}" class="btn btn-spacex">
+                            <i class="fas fa-rocket me-2"></i>Get Started
+                        </a>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-light">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="glass-card p-4 floating-element">
+                    <h4 class="mb-4"><i class="fas fa-chart-line me-2"></i>Real-time Analysis</h4>
+                    <form id="demo-form">
+                        <div class="mb-3">
+                            <label for="demo-text" class="form-label">Try it now:</label>
+                            <textarea class="form-control" id="demo-text" rows="3" placeholder="Enter text to analyze sentiment..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-spacex w-100">
+                            <i class="fas fa-search me-2"></i>Analyze Sentiment
+                        </button>
+                    </form>
+                    <div id="demo-result" class="mt-4" style="display: none;">
+                        <h5>Sentiment: <span id="demo-sentiment"></span></h5>
+                        <div class="progress mt-2">
+                            <div id="demo-confidence-bar" class="progress-bar" role="progressbar"></div>
+                        </div>
+                        <small id="demo-confidence-text" class="text-muted"></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="my-5 py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Why Choose SentimentPro?</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="glass-card h-100 p-4 text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-bolt fa-2x"></i>
+                    </div>
+                    <h4>Real-time Analysis</h4>
+                    <p>Get instant sentiment analysis results with our powerful AI model.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="glass-card h-100 p-4 text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-pie fa-2x"></i>
+                    </div>
+                    <h4>Detailed Insights</h4>
+                    <p>Visualize sentiment distribution with interactive charts and graphs.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="glass-card h-100 p-4 text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-database fa-2x"></i>
+                    </div>
+                    <h4>Batch Processing</h4>
+                    <p>Analyze multiple texts at once with our batch processing feature.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="my-5 py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row">
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="step-number">1</div>
+                    <h4>Enter Text</h4>
+                    <p>Input the text you want to analyze</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="step-number">2</div>
+                    <h4>AI Processing</h4>
+                    <p>Our model analyzes the sentiment</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="step-number">3</div>
+                    <h4>Get Results</h4>
+                    <p>Receive detailed sentiment analysis</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="step-number">4</div>
+                    <h4>Visualize</h4>
+                    <p>Explore insights with interactive charts</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('demo-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const text = document.getElementById('demo-text').value.trim();
+        
+        if (!text) {
+            alert('Please enter some text to analyze.');
+            return;
+        }
+        
+        // Simple demo analysis without requiring login
+        fetch('/analyze', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({
+                'text': text
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            const resultDiv = document.getElementById('demo-result');
+            const sentimentSpan = document.getElementById('demo-sentiment');
+            const confidenceBar = document.getElementById('demo-confidence-bar');
+            const confidenceText = document.getElementById('demo-confidence-text');
+            
+            sentimentSpan.textContent = data.sentiment;
+            sentimentSpan.className = '';
+            
+            if (data.sentiment === 'positive') {
+                sentimentSpan.classList.add('sentiment-positive');
+                confidenceBar.classList.add('bg-success');
+            } else if (data.sentiment === 'negative') {
+                sentimentSpan.classList.add('sentiment-negative');
+                confidenceBar.classList.add('bg-danger');
+            } else {
+                sentimentSpan.classList.add('sentiment-neutral');
+                confidenceBar.classList.add('bg-warning');
+            }
+            
+            const confidencePercent = (data.confidence * 100).toFixed(2);
+            confidenceBar.style.width = `${confidencePercent}%`;
+            confidenceBar.setAttribute('aria-valuenow', confidencePercent);
+            confidenceText.textContent = `Confidence: ${confidencePercent}%`;
+            
+            resultDiv.style.display = 'block';
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Please log in to use the full analysis features.');
+        });
+    });
+</script>
+<style>
+    .step-number {
+        width: 60px;
+        height: 60px;
+        line-height: 60px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: white;
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin: 0 auto 1rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis Tool</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Emergency fixes for text visibility */
+        body, .container, .card, .glass-card, .modal-content, 
+        .table, .form-control, .form-label, h1, h2, h3, h4, h5, h6,
+        p, span, div, li, td, th, .btn, .alert, .navbar-brand, .nav-link {
+            color: #ffffff !important;
+        }
+        
+        /* Force dark backgrounds */
+        .card, .glass-card, .modal-content, .table, .alert {
+            background-color: #1a1a2e !important;
+            background: rgba(26, 26, 46, 0.9) !important;
+            border-color: #2d2d4d !important;
+        }
+        
+        /* Form controls */
+        .form-control {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.2) !important;
+        }
+        
+        .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.15) !important;
+            border-color: #005288 !important;
+            box-shadow: 0 0 0 0.2rem rgba(0, 82, 136, 0.25) !important;
+        }
+        
+        /* Table fixes */
+        .table-hover tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        /* Button styling */
+        .btn-spacex {
+            background: linear-gradient(45deg, #005288, #0066aa) !important;
+            border: none !important;
+            color: white !important;
+        }
+        
+        /* Navbar fixes */
+        .navbar {
+            background: rgba(10, 10, 15, 0.95) !important;
+        }
+        
+        /* Alert colors */
+        .alert-success {
+            background: rgba(0, 255, 136, 0.2) !important;
+            border-color: rgba(0, 255, 136, 0.3) !important;
+        }
+        
+        .alert-danger {
+            background: rgba(255, 56, 96, 0.2) !important;
+            border-color: rgba(255, 56, 96, 0.3) !important;
+        }
+        
+        .alert-warning {
+            background: rgba(255, 221, 87, 0.2) !important;
+            border-color: rgba(255, 221, 87, 0.3) !important;
+        }
+        
+        /* Progress bars */
+        .progress {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        /* Modal backdrop */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.8) !important;
+        }
+        
+        /* Plotly chart fixes */
+        .js-plotly-plot .plotly, 
+        .js-plotly-plot .plotly .main-svg {
+            background-color: transparent !important;
+        }
+        
+        .js-plotly-plot .plotly .gridpath {
+            stroke: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        .js-plotly-plot .plotly .xtick text,
+        .js-plotly-plot .plotly .ytick text {
+            fill: #ffffff !important;
+        }
+    </style>
+</head>
+<body class="spacex-bg">
+    <!-- Stars background -->
+    <div class="stars" id="stars"></div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-brain me-2"></i>SentimentPro
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard') }}"><i class="fas fa-tachometer-alt me-1"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('history') }}"><i class="fas fa-history me-1"></i> History</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-1"></i> Logout</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('login') }}"><i class="fas fa-sign-in-alt me-1"></i> Login</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('register') }}"><i class="fas fa-user-plus me-1"></i> Register</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash messages -->
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show">
+                        <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' or category == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Content -->
+    <div class="container py-5">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-4 mt-5">
+        <div class="container text-center">
+            <p class="mb-0">SentimentPro &copy; 2023 | Advanced AI-Powered Sentiment Analysis</p>
+            <p class="text-muted mb-0">Built with ❤️ for AI Internship</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Create stars background
+        function createStars() {
+            const stars = document.getElementById('stars');
+            const count = 150;
+            
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                
+                const size = Math.random() * 3;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                
+                star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                star.style.animationDelay = `${Math.random() * 2}s`;
+                
+                stars.appendChild(star);
+            }
+        }
+        
+        // Fix for Bootstrap dark theme issues
+        document.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            
+            // Ensure all text elements are visible
+            const allElements = document.querySelectorAll('*');
+            allElements.forEach(el => {
+                const style = window.getComputedStyle(el);
+                if (style.color === 'rgb(0, 0, 0)' || style.color === 'rgb(33, 37, 41)') {
+                    el.style.color = '#ffffff !important';
+                }
+            });
+            
+            // Fix modal backgrounds
+            const modals = document.querySelectorAll('.modal-content');
+            modals.forEach(modal => {
+                modal.style.backgroundColor = '#1a1a2e';
+                modal.style.color = '#ffffff';
+            });
+            
+            // Fix table issues
+            const tables = document.querySelectorAll('.table');
+            tables.forEach(table => {
+                table.style.color = '#ffffff';
+            });
+        });
+        
+        // Listen for modal show events
+        document.addEventListener('show.bs.modal', function() {
+            const modals = document.querySelectorAll('.modal-content');
+            modals.forEach(modal => {
+                modal.style.backgroundColor = '#1a1a2e';
+                modal.style.color = '#ffffff';
+            });
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

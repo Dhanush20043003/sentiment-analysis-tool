@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <h1 class="mb-4">Analysis History</h1>
+        
+        {% if analyses.items %}
+        <div class="glass-card p-4">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Text Preview</th>
+                            <th>Sentiment</th>
+                            <th>Confidence</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for analysis in analyses.items %}
+                        <tr>
+                            <td>{{ analysis.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                {% if analysis.text|length > 50 %}
+                                    {{ analysis.text[:50] }}...
+                                {% else %}
+                                    {{ analysis.text }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="sentiment-{{ analysis.sentiment }}">
+                                    {{ analysis.sentiment }}
+                                </span>
+                            </td>
+                            <td>{{ (analysis.confidence * 100)|round(2) }}%</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary view-analysis" data-bs-toggle="modal" data-bs-target="#analysisModal" data-text="{{ analysis.text }}" data-sentiment="{{ analysis.sentiment }}" data-confidence="{{ analysis.confidence }}">
+                                    View
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <nav aria-label="Analysis history pagination">
+                <ul class="pagination justify-content-center">
+                    {% if analyses.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('history', page=analyses.prev_num) }}">Previous</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in analyses.iter_pages() %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == analyses.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('history', page=page_num) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if analyses.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('history', page=analyses.next_num) }}">Next</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% else %}
+        <div class="glass-card p-4 text-center">
+            <h4>No analysis history yet</h4>
+            <p>Start analyzing text to see your history here.</p>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-spacex">Go to Dashboard</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Analysis Modal -->
+<div class="modal fade" id="analysisModal" tabindex="-1" aria-labelledby="analysisModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h5 class="modal-title" id="analysisModalLabel">Analysis Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <strong>Text:</strong>
+                    <p id="modal-text"></p>
+                </div>
+                <div class="mb-3">
+                    <strong>Sentiment:</strong>
+                    <span id="modal-sentiment"></span>
+                </div>
+                <div class="mb-3">
+                    <strong>Confidence:</strong>
+                    <span id="modal-confidence"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const viewButtons = document.querySelectorAll('.view-analysis');
+        viewButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const text = this.getAttribute('data-text');
+                const sentiment = this.getAttribute('data-sentiment');
+                const confidence = this.getAttribute('data-confidence');
+                
+                document.getElementById('modal-text').textContent = text;
+                document.getElementById('modal-sentiment').textContent = sentiment;
+                document.getElementById('modal-sentiment').className = 'sentiment-' + sentiment;
+                document.getElementById('modal-confidence').textContent = (confidence * 100).toFixed(2) + '%';
+            });
+        });
+    });
+</script>
+{% endblock %}
